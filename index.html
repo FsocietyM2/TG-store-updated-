@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Сервис Звезд CAT</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #ffffff;
+            height: 100vh;
+            background: #07090e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            height: 100vh;
+            background: linear-gradient(180deg, #101726 0%, #07090e 100%);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar-placeholder {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #64b5f6, #3f51b5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .username {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .balance-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .balance-text .label {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .balance-text .amount {
+            font-size: 34px;
+            font-weight: 800;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .balance-text .amount i {
+            color: #ffb300;
+            font-size: 26px;
+        }
+
+        .tabs-wrapper {
+            position: relative;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 24px;
+        }
+
+        .tabs-container {
+            background: transparent;
+            display: flex;
+            position: relative;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 14px 0;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.4);
+            cursor: pointer;
+            transition: color 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            -webkit-tap-highlight-color: transparent;
+            z-index: 10;
+        }
+
+        .tab.active {
+            color: #64b5f6;
+        }
+
+        .tab-indicator {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 2.5px;
+            width: 33.333%;
+            background: #64b5f6;
+            border-radius: 3px 3px 0 0;
+            box-shadow: 0 -2px 10px rgba(100, 181, 246, 0.4);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .slider-container {
+            overflow: hidden;
+            width: 100%;
+            flex: 1;
+        }
+
+        .view-slider {
+            display: flex;
+            width: 300%;
+            height: 100%;
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab-content {
+            width: 33.333%;
+            height: 100%;
+            box-sizing: border-box;
+            overflow-y: auto;
+            padding-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 16px;
+        }
+
+        .stars-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .star-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 22px 16px;
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .star-item:active {
+            transform: scale(0.94);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .badge {
+            position: absolute;
+            top: -8px;
+            right: 12px;
+            background: linear-gradient(135deg, #ff5252, #c62828);
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 20px;
+        }
+
+        .star-item i {
+            font-size: 32px;
+            color: #ffca28;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .star-count {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .star-price {
+            font-size: 13px;
+            color: #64b5f6;
+            font-weight: 500;
+        }
+
+        .premium-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .premium-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .premium-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .premium-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #b06ab3, #4568dc);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+        }
+
+        .premium-text .duration {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .premium-text .desc {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .premium-price {
+            font-size: 15px;
+            font-weight: 700;
+            color: #b06ab3;
+        }
+
+        .owner-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: 28px;
+            text-align: center;
+        }
+
+        .owner-avatar {
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8e2de2, #4a00e0);
+            margin: 0 auto 18px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 38px;
+        }
+
+        .contact-btn {
+            background: #ffffff;
+            color: #07090e;
+            border: none;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .footer-btn {
+            background: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.5);
+            padding: 14px;
+            font-size: 14px;
+            border-radius: 14px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <div class="user-info">
+                <div class="avatar-placeholder" id="userAvatar">U</div>
+                <div class="username" id="usernameText">Telegram User</div>
+            </div>
+            <i class="fa-solid fa-gear" style="color: rgba(255,255,255,0.4);"></i>
+        </div>
+
+        <div class="balance-card">
+            <div class="balance-text">
+                <div class="label">Текущий баланс CAT</div>
+                <div class="amount">0 <i class="fa-solid fa-star"></i></div>
+            </div>
+            <i class="fa-solid fa-wallet" style="font-size: 24px; color: rgba(255,255,255,0.2);"></i>
+        </div>
+
+        <div class="tabs-wrapper">
+            <div class="tabs-container">
+                <div class="tab active" onclick="switchTab(0)">Звёзды</div>
+                <div class="tab" onclick="switchTab(1)">Премиум</div>
+                <div class="tab" onclick="switchTab(2)">Владелец</div>
+            </div>
+            <div class="tab-indicator" id="indicator"></div>
+        </div>
+
+        <div class="slider-container">
+            <div class="view-slider" id="viewSlider">
+                <div class="tab-content">
+                    <div class="section-title">Выберите пакет звезд</div>
+                    <div class="stars-grid">
+                        <div class="star-item" onclick="processOrder('stars_50', '15 000 сум')">
+                            <i class="fa-solid fa-star"></i>
+                            <div class="star-count">50</div>
+                            <div class="star-price">15 000 сум</div>
+                        </div>
+                        <div class="star-item" onclick="processOrder('stars_100', '29 000 сум')">
+                            <div class="badge">Хит</div>
+                            <i class="fa-solid fa-star"></i>
+                            <div class="star-count">100</div>
+                            <div class="star-price">29 000 сум</div>
+                        </div>
+                        <div class="star-item" onclick="processOrder('stars_500', '145 000 сум')">
+                            <div class="badge">-10%</div>
+                            <i class="fa-solid fa-star"></i>
+                            <div class="star-count">500</div>
+                            <div class="star-price">145 000 сум</div>
+                        </div>
+                        <div class="star-item" onclick="processOrder('stars_1000', '275 000 сум')">
+                            <i class="fa-solid fa-star"></i>
+                            <div class="star-count">1000</div>
+                            <div class="star-price">275 000 сум</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content">
+                    <div class="section-title">Commerce Analytics Tool</div>
+                    <div class="premium-list">
+                        <div class="premium-item" onclick="processOrder('cat_1m', '85 000 сум')">
+                            <div class="premium-info">
+                                <div class="premium-icon"><i class="fa-solid fa-chart-simple"></i></div>
+                                <div class="premium-text">
+                                    <div class="duration">Доступ на 1 месяц</div>
+                                    <div class="desc">Анализ карточек и дэшборд</div>
+                                </div>
+                            </div>
+                            <div class="premium-price">85 000 сум</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content">
+                    <div class="section-title">О разработчике</div>
+                    <div class="owner-card">
+                        <div class="owner-avatar"><i class="fa-solid fa-user-tie"></i></div>
+                        <div class="owner-name">Владелец</div>
+                        <div class="owner-tag">@ccsfarm</div>
+                        <button class="contact-btn" onclick="contactOwner()">Написать</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="footer-btn" onclick="tg.showAlert('Клик работает!')">Инструкция по сервису</button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+
+        const BOT_USERNAME = "stars_exchanger_tg_bot"; 
+
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            const user = tg.initDataUnsafe.user;
+            document.getElementById('usernameText').innerText = user.first_name || "Пользователь";
+            if (user.first_name) {
+                document.getElementById('userAvatar').innerText = user.first_name.charAt(0).toUpperCase();
+            }
+        }
+
+        function switchTab(index) {
+            document.getElementById('indicator').style.transform = `translateX(${index * 100}%)`;
+            document.getElementById('viewSlider').style.transform = `translateX(-${index * 33.333}%)`;
+            
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach((tab, i) => {
+                tab.classList.toggle('active', i === index);
+            });
+        }
+
+        function processOrder(itemId, priceText) {
+            tg.showConfirm(`Оформить заказ за ${priceText}?`, (confirmed) => {
+                if (confirmed) {
+                    tg.openTelegramLink(`https://t.me/${BOT_USERNAME}?start=buy_${itemId}`);
+                    tg.close();
+                }
+            });
+        }
+
+        function contactOwner() {
+            tg.openTelegramLink('https://t.me/ccsfarm');
+        }
+    </script>
+</body>
+</html>
